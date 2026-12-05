@@ -250,6 +250,11 @@ label.row{cursor:pointer}
 .curbox .seg2{margin:0}
 .curbox .seg2 button{min-height:40px;font-size:15px}
 .sec.mt{margin-top:22px}
+.pastein{padding:12px 14px}
+.pastein textarea{width:100%;font:500 13px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--sep);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.pastein .pri{margin-top:10px;width:100%}
+.pnote{font-size:13px;color:var(--mut);margin:6px 0 0}
+.note a{color:var(--blue);font-weight:700}
 .inlempty{position:relative;margin:0;padding:13px 16px;color:var(--mut)}
 .vt{font-weight:700;font-size:clamp(32px,6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0}
 .hd .hrow{align-items:baseline}
@@ -373,7 +378,7 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
     <h2 class="sec">Moneda</h2>
     <div class="list curbox"><div class="seg2" id="curseg" role="group" aria-label="Moneda de la app" style="--n:3"><button type="button" data-cur="ARS">Pesos $</button><button type="button" data-cur="USD">Dólares US$</button><button type="button" data-cur="EUR">Euros €</button></div></div>
     <p class="note">Todos los montos se anotan y se muestran en esta moneda. Cambiarla no convierte lo que ya cargaste.</p>
-    <div class="list" id="csvbox" hidden><button class="row irow" id="csv"><span class="rd">Exportar a Excel (CSV)<small>Gastos, cuotas, ingresos y ahorros</small></span><span class="ra"></span><svg class="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="row irow sepd" id="bk"><span class="rd">Guardar copia de seguridad<small>Un archivo con todos tus datos, para no perderlos o pasarlos a otro teléfono</small></span><span class="ra"></span><svg class="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><label class="row irow sepd" for="rs"><span class="rd">Restaurar una copia<small>Reemplaza los datos de este dispositivo</small></span><span class="ra"></span><svg class="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><input type="file" id="rs" class="vh" accept="application/json,.json"></label></div>
+    <div class="list" id="csvbox" hidden><button class="row irow" id="csv"><span class="rd">Exportar a Excel (CSV)<small>Gastos, cuotas, ingresos y ahorros</small></span><span class="ra"></span><svg class="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="row irow sepd" id="bk"><span class="rd">Guardar copia de seguridad<small>Un archivo con todos tus datos, para no perderlos o pasarlos a otro teléfono</small></span><span class="ra"></span><svg class="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><label class="row irow sepd" for="rs"><span class="rd">Restaurar una copia<small>Reemplaza los datos de este dispositivo</small></span><span class="ra"></span><svg class="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><input type="file" id="rs" class="vh" accept="application/json,.json"></label><button type="button" class="row irow sepd" id="pastebtn"><span class="rd">Pegar una copia<small>Si copiaste tus datos desde la versión de Claude</small></span><span class="ra"></span><svg class="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="list" id="pastebox" hidden><div class="pastein"><textarea id="pastetxt" rows="4" placeholder="Pegá acá la copia" aria-label="Copia para pegar"></textarea><button type="button" class="pri" id="pastego">Restaurar</button></div></div>
   </div>
   <div>
     <div class="hrow"><h2 class="sec">Tarjetas</h2><button class="tbtn" id="addcard">Agregar</button></div>
@@ -1148,18 +1153,19 @@ $('#bk').onclick=async()=>{
   const json=JSON.stringify({app:'gastON',formato:1,guardado:new Date().toISOString(),datos},null,1);
   try{await saveFile(`gaston-copia-${today()}.json`,json,'application/json');toast('Copia lista. Guardala en Archivos, Drive o mandatela por mail.')}catch(e){toast('No se pudo guardar la copia.')}
 };
+function restoreText(text){
+  let o=null;try{o=JSON.parse(String(text||'').trim())}catch(err){}
+  const d=o&&o.app==='gastON'&&o.datos&&typeof o.datos==='object'?o.datos:null;
+  if(!d){toast('Eso no es una copia de gastON.');return}
+  const n=Object.keys(d.gastos||{}).length+Object.keys(d.fijos||{}).length+Object.keys(d.ahorros||{}).length;
+  toast(`La copia tiene ${n} movimientos y reemplaza lo de este dispositivo.`,'Reemplazar',()=>{try{localStorage.setItem(STORE,JSON.stringify(d));location.reload()}catch(err){toast('No se pudo restaurar la copia.')}});
+}
 $('#rs').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  const r=new FileReader();
-  r.onload=()=>{
-    let o=null;try{o=JSON.parse(String(r.result))}catch(err){}
-    const d=o&&o.app==='gastON'&&o.datos&&typeof o.datos==='object'?o.datos:null;
-    if(!d){toast('Ese archivo no es una copia de gastON.');return}
-    const n=Object.keys(d.gastos||{}).length+Object.keys(d.fijos||{}).length+Object.keys(d.ahorros||{}).length;
-    toast(`La copia tiene ${n} movimientos y reemplaza lo de este dispositivo.`,'Reemplazar',()=>{try{localStorage.setItem(STORE,JSON.stringify(d));location.reload()}catch(err){toast('No se pudo restaurar la copia.')}});
-  };
-  r.readAsText(f);
+  const r=new FileReader();r.onload=()=>restoreText(r.result);r.readAsText(f);
 });
+$('#pastebtn').onclick=()=>{const b=$('#pastebox');b.hidden=!b.hidden;if(!b.hidden)$('#pastetxt').focus()};
+$('#pastego').onclick=()=>restoreText($('#pastetxt').value);
 (()=>{
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   let closed=false;try{closed=localStorage.getItem('gaston-inst')==='no'}catch(e){}
